@@ -7,6 +7,14 @@ Make installing a Modrinth Fabric mod reliable when it has required or optional 
 ## Work plan and gates
 
 ### Plan 0 — Baseline audit and failure reproduction
+
+**Initial source-audit findings (not yet reproduced as the user's exact runtime failure):**
+- `WebsiteModInstaller.installFile()` reports success if a target filename already exists, without validating the existing JAR's Fabric mod ID or requested version. Same-name collisions can therefore mark a dependency complete when the wrong artifact is present.
+- Dependency JARs are committed incrementally into the live `mods` directory. Failure cleanup removes new JAR filenames only; it is not a staged transaction and cannot safely replace/restore existing artifacts.
+- Opt-in pinned dependency recovery is only triggered by HTTP 404/410. An existing pinned version that is incompatible with the current Minecraft/Fabric version is filtered out and does not automatically enter that recovery flow.
+- `download()` has no bounded retry/backoff for 429, 5xx or transient I/O failures.
+- Installed Fabric mod IDs are compared with Modrinth project slugs/IDs, which are not guaranteed to be equal.
+- These findings require deterministic regression tests and real dependency-bearing reproduction before they are treated as root cause.
 - Audit the current `main` implementation and compare it with prior dependency work in v0.8.44, v0.8.45 and v0.8.46.
 - Trace the complete path: selected parent release -> dependency metadata -> recursive project/version resolution -> file selection -> download -> hash verification -> staging -> install/rollback.
 - Identify the exact failing stage from code, logs, tests and reproducible fixtures. Do not assume every failure is a CDN 404.
