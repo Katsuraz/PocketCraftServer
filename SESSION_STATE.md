@@ -10,6 +10,7 @@ Reliable dependency-aware mod downloader first; safe Minecraft server version ma
 - Baseline release/version observed: PocketCraft 0.8.48
 - Working branch: `feature/reliable-mod-downloader-and-version-manager`
 - Branch created from `main` during this session.
+- Planning checkpoint commits: roadmap `fcb9f463f1c44fbafe0dcc63316303a31d490237`; session state `c17e184b995d6681e43f18441a908902883e869a`; project state `98de652acc8d668127cd006711b8a37861ac51be`.
 - No implementation code has been changed in this task yet.
 
 ## Prior work that must be audited, not blindly repeated
