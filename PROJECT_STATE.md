@@ -34,4 +34,4 @@ Priority order:
 - Keep world backup and rollback mandatory for server version changes.
 
 ## Current status
-Planning and checkpoint files created. Implementation has not started. Plan 0 audit/reproduction is next.
+Planning files created and source audit partially completed. No implementation code changed. Audit risk points: filename collision falsely treated as installed; live-folder incremental writes with filename-only rollback; recovery only on 404/410; no retry/backoff for transient HTTP/network failures; possible project-slug vs Fabric-mod-ID mismatch. These are inspection findings, not yet confirmed as the user's exact failure. Next: add deterministic regression tests and reproduce with a dependency-bearing project.
