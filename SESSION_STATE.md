@@ -22,7 +22,7 @@ Reliable dependency-aware mod downloader first; safe Minecraft server version ma
 ## Current checkpoint
 - [x] Plan divided into seven gated plans and saved in `docs/MOD_DOWNLOADER_ROADMAP.md`.
 - [x] Working branch created.
-- [ ] Plan 0: audit current implementation and reproduce failures.
+- [x] Plan 0: source audit completed; exact user runtime failure still awaits a log or reproducible project/version.
 - [x] Plan 0 source audit: inspected `WebsiteModInstaller.kt`, `ModrinthCatalog.kt`, `ModrinthDependencyRecovery.kt`, `ModrinthDependencySelection.kt`, `ModrinthStudioActivity.kt`, and historical dependency-fix diffs.
 - [ ] Plan 0 live failure reproduction: no exact user failure log/project/version supplied yet; no network/device reproduction performed.
 - [x] Saved likely failure points for targeted regression tests:
@@ -36,6 +36,14 @@ Reliable dependency-aware mod downloader first; safe Minecraft server version ma
 - [ ] Plan 7: Minecraft version manager.
 - No code implementation or APK build has been performed for this task.
 
+## Implementation checkpoint — bounded download retry
+- Added `ModDownloadRetryPolicy.kt` to retry only transient socket failures and HTTP 429/5xx with bounded 500 ms / 1 s / 2 s backoff.
+- Updated `WebsiteModInstaller.download()` to write each attempt to a unique `.part-*` file, verify SHA-512 before promoting it, and discard partial data after failures.
+- Added `ModDownloadRetryPolicyTest.kt` covering retryable statuses, socket failures, permanent 404/410/403 and checksum failures, and backoff bounds.
+- Existing dependency-selection and recovery regression tests were found already present on the branch; they were not duplicated.
+- Commits: `31dd5ff46eeaeae0198c61e476d55312b63d78af` (installer), `61784bc08b446405b1e702dd5f5a6bf7e6476009` (policy + tests), `a08fff494b7e8c66350faa886bb00e55189126f6` (nullable status guard).
+- Tests/build: not executed in this environment. GitHub Actions lookup for the latest push commit returned no workflow runs. This is implementation committed, not build-verified.
+
 ## Known architectural entry points from initial inspection
 - `ModrinthCatalog.kt`: Modrinth v2 search/version metadata, dependency counts, downloadable file metadata and SHA-512 parsing.
 - `ModInspector.kt`: reads Fabric mod IDs, required dependencies and provided IDs from JAR metadata without executing JARs.
@@ -44,7 +52,7 @@ Reliable dependency-aware mod downloader first; safe Minecraft server version ma
 - Root `SESSION_STATE.md`, `PROJECT_STATE.md` and `AGENTS.md` were not found on the baseline when checked; this task adds persistent state files.
 
 ## Next action
-Next action: add deterministic tests for filename collisions, incompatible-but-existing pinned dependency releases, rollback after a later dependency failure, and retryable transfer errors. Then reproduce against a real dependency-bearing Modrinth release or user's failure log before implementing the fix.
+Next action: run the Android unit test suite and build on CI/local checkout; then implement staged dependency-graph installation and fix false installed detection. Obtain a real failing dependency project/version or log before claiming the user's original failure is reproduced.
 
 ## Evidence standard
 Record exact commands/tool results and commit SHAs. Separate unit-test, Android-build, emulator, network-integration and real-device evidence. Do not claim a fix is complete until the relevant failure is reproduced before the fix and passes after it.
