@@ -14,7 +14,7 @@ internal object ModDownloadRetryPolicy {
         val message = failure.message.orEmpty()
         val status = Regex("HTTP\\s+(\\d{3})", RegexOption.IGNORE_CASE)
             .find(message)?.groupValues?.getOrNull(1)?.toIntOrNull()
-        return status == 429 || status in 500..599
+        return status == 429 || (status != null && status in 500..599)
     }
 
     fun delayMillis(attempt: Int): Long =
