@@ -27,6 +27,57 @@ object WebsiteModInstaller {
     private class DependencyInstallFailure(message: String, cause: IOException) :
         IOException(message, cause)
 
+    private data class StagedMod(val file: File, val filename: String, val title: String,
+                                 val modId: String)
+
+    private fun stageModFile(context: Context, staging: File, url: String, name: String,
+                             sha512: String?, title: String,
+                             existingIds: Set<String>, stagedIds: Set<String>): StagedMod {
+        val filename = filenamesafe(name)
+        if (!filename.endsWith(".jar", true))
+            throw IOException("Dependency downloads must be Fabric .jar files")
+        val stagedFile = File(staging, filename)
+        if (stagedFile.exists())
+            throw IOException("Two dependencies selected the same filename: $filename")
+        download(url, stagedFile, sha512)
+        try {
+            val info = ModInspector.inspect(stagedFile)
+            if (!info.fabric || info.modId.isNullOrBlank())
+                throw IOException("$title is not a readable Fabric mod JAR")
+            if (info.modId in existingIds)
+                throw IOException("$title provides mod ID ${info.modId}, which is already installed under another filename")
+            if (info.modId in stagedIds)
+                throw IOException("Two selected dependencies provide the same mod ID: ${info.modId}")
+            return StagedMod(stagedFile, filename, title, info.modId)
+        } catch (failure: Exception) {
+            stagedFile.delete()
+            if (failure is IOException) throw failure
+            throw IOException("Could not inspect downloaded mod $title", failure)
+        }
+    }
+
+    private fun commitStagedMods(staged: List<StagedMod>, modsFolder: File): Int {
+        if (staged.isEmpty()) return 0
+        if (!modsFolder.exists() && !modsFolder.mkdirs())
+            throw IOException("Could not create the server mods folder")
+        val targets = staged.map { File(modsFolder, it.filename) }
+        if (targets.map { it.name.lowercase() }.distinct().size != targets.size ||
+            targets.any { it.exists() })
+            throw IOException("A downloaded mod filename already exists; no files were installed")
+        val committed = mutableListOf<File>()
+        try {
+            staged.zip(targets).forEach { (item, target) ->
+                if (target.exists() || !item.file.renameTo(target))
+                    throw IOException("Could not commit ${item.filename}")
+                committed.add(target)
+            }
+            return committed.size
+        } catch (failure: Exception) {
+            committed.asReversed().forEach { it.delete() }
+            throw IOException("Mod installation failed; newly installed files were rolled back", failure)
+        }
+    }
+
     private fun trusted(host: String): Boolean = host.lowercase() in setOf(
         "api.modrinth.com", "cdn.modrinth.com", "modrinth.com",
         "maven.fabricmc.net", // Official Fabric API fallback, validated against Modrinth SHA-512
@@ -332,6 +383,10 @@ object WebsiteModInstaller {
         val visiting = mutableSetOf<String>()
         val installed = mutableListOf<String>()
         val existingModIds = installedModIds(context)
+        val stagedMods = mutableListOf<StagedMod>()
+        val stagedModIds = mutableSetOf<String>()
+        val staging = File(context.cacheDir, "mod-install-" + System.nanoTime())
+        if (!staging.mkdirs()) throw IOException("Could not create temporary mod staging folder")
         fun contains(value: JSONArray, text: String): Boolean =
             (0 until value.length()).any { value.optString(it) == text }
         fun isMissingFile(e: Exception): Boolean =
@@ -345,11 +400,6 @@ object WebsiteModInstaller {
             val project = json("https://api.modrinth.com/v2/project/" + encode(projectSlug))
             val id = project.getString("id")
             if (id in completed) return
-            if (project.optString("slug") in existingModIds || id in existingModIds) {
-                installed.add(project.optString("title", projectSlug) + " (already installed)")
-                completed.add(id)
-                return
-            }
             if (!visiting.add(id)) throw IOException("Dependency cycle: " + project.optString("title"))
             try {
                 // Confirmation applies only to the explicitly selected
@@ -482,8 +532,11 @@ object WebsiteModInstaller {
                                 val sha512 = jar.optJSONObject("hashes")?.optString("sha512")
                                 if (sha512 == null || !sha512.matches(Regex("[0-9a-fA-F]{128}")))
                                     throw IOException("Missing trusted SHA-512 checksum for " + title)
-                                installFile(context,jar.getString("url"),jar.getString("filename"),
-                                    sha512,title)
+                                val staged = stageModFile(context, staging, jar.getString("url"),
+                                    jar.getString("filename"), sha512, title,
+                                    existingModIds, stagedModIds)
+                                stagedMods.add(staged)
+                                stagedModIds.add(staged.modId)
                                 installed.add(title + " " + version.optString("version_number") +
                                     if (recovered) " (compatible fallback for missing pinned release)" else "")
                                 completed.add(id)
@@ -509,8 +562,11 @@ object WebsiteModInstaller {
                                         try {
                                             InstallProgress.emit("Trying verified Modrinth Maven mirror for " +
                                                 title + " " + version.optString("version_number"))
-                                            installFile(context,mirror,jar.getString("filename"),
-                                                originalHash,title)
+                                            val staged = stageModFile(context, staging, mirror,
+                                                jar.getString("filename"), originalHash, title,
+                                                existingModIds, stagedModIds)
+                                            stagedMods.add(staged)
+                                            stagedModIds.add(staged.modId)
                                             installed.add(title + " " +
                                                 version.optString("version_number") +
                                                 (if (recovered) " (compatible dependency fallback)" else "") +
@@ -552,7 +608,10 @@ object WebsiteModInstaller {
                                             try {
                                                 InstallProgress.emit(
                                                     "Trying official Fabric API mirror (SHA-512 verified)")
-                                                installFile(context, source, officialJar, hash, title)
+                                                val staged = stageModFile(context, staging, source,
+                                                    officialJar, hash, title, existingModIds, stagedModIds)
+                                                stagedMods.add(staged)
+                                                stagedModIds.add(staged.modId)
                                                 installed.add(title + " " +
                                                     version.optString("version_number") +
                                                     (if (recovered) " (compatible dependency fallback)" else "") +
@@ -603,21 +662,15 @@ object WebsiteModInstaller {
                 visiting.remove(id)
             }
         }
-        // The installer never overwrites existing JARs. If an individual
-        // dependency fails, roll back newly introduced JARs from this attempt.
-        val modsFolder = File(WorldStore.root(context),"mods")
-        val before = modsFolder.listFiles().orEmpty().filter { it.isFile }
-            .map { it.name }.toSet()
         try {
             installProject(slug, pinnedVersionId)
-        } catch (failure: Exception) {
-            modsFolder.listFiles().orEmpty().filter {
-                it.isFile && it.name.endsWith(".jar",true) && it.name !in before
-            }.forEach { it.delete() }
-            throw failure
+            val modsFolder = File(WorldStore.root(context), "mods")
+            val count = commitStagedMods(stagedMods, modsFolder)
+            return "Installed $count mod file(s): " + installed.joinToString(", ") +
+                ". Restart Minecraft to load mods."
+        } finally {
+            staging.deleteRecursively()
         }
-        return "Installed " + installed.joinToString(", ") +
-            ". Restart Minecraft to load mods."
     }
 
     private fun installFile(context: Context, url: String, name: String, sha512: String?, title: String): String {
