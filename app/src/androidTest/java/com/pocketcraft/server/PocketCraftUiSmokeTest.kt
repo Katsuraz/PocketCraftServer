@@ -42,6 +42,18 @@ class PocketCraftUiSmokeTest {
         device.waitForIdle()
     }
 
+    // GitHub's hosted emulator can surface a Pixel Launcher ANR dialog
+    // over a correctly rendered PocketCraft activity during cold boot. It is
+    // a system UI overlay, not an app crash; dismiss it before UI assertions.
+    private fun dismissLauncherAnrIfPresent() {
+        val waitButton = device.wait(Until.findObject(By.text("Wait")), 1_000L)
+        if (waitButton != null) {
+            Log.w("PocketCraftUISmoke", "Dismissing hosted Pixel Launcher ANR overlay")
+            waitButton.click()
+            device.waitForIdle()
+        }
+    }
+
     private fun launch(type: Class<out Activity>) {
         val intent = Intent(context,type).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -49,6 +61,7 @@ class PocketCraftUiSmokeTest {
         instrumentation.startActivitySync(intent)
         instrumentation.waitForIdleSync()
         device.waitForIdle()
+        dismissLauncherAnrIfPresent()
         // Capture the FIRST rendered frame, including permission prompts or
         // a system crash dialog, so failed launches remain diagnosable.
         capture("00-launch-" + type.simpleName)
@@ -63,6 +76,7 @@ class PocketCraftUiSmokeTest {
     }
 
     private fun assertVisible(selector: BySelector, description: String): UiObject2 {
+        dismissLauncherAnrIfPresent()
         return device.wait(Until.findObject(selector), 15_000L)
             ?: throw AssertionError(description + " was not displayed (check the UI screenshot artifact)")
     }
