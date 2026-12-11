@@ -23,6 +23,15 @@ Reliable dependency-aware mod downloader first; safe Minecraft server version ma
 - [x] Plan divided into seven gated plans and saved in `docs/MOD_DOWNLOADER_ROADMAP.md`.
 - [x] Working branch created.
 - [ ] Plan 0: audit current implementation and reproduce failures.
+- [x] Plan 0 source audit: inspected `WebsiteModInstaller.kt`, `ModrinthCatalog.kt`, `ModrinthDependencyRecovery.kt`, `ModrinthDependencySelection.kt`, `ModrinthStudioActivity.kt`, and historical dependency-fix diffs.
+- [ ] Plan 0 live failure reproduction: no exact user failure log/project/version supplied yet; no network/device reproduction performed.
+- [x] Saved likely failure points for targeted regression tests:
+  1. `installFile()` treats any existing target filename as successful installation without verifying that the existing JAR is the requested artifact/version or even the same Fabric mod ID.
+  2. Dependency downloads are committed directly into the live `mods` folder before the full graph succeeds; rollback is filename-based and only removes newly introduced JARs, not a staged all-or-nothing transaction.
+  3. Pinned dependency recovery is limited to HTTP 404/410. A pin that exists but is filtered out for current Minecraft/Fabric compatibility does not get the same opt-in compatible-version recovery.
+  4. `download()` has no bounded retry/backoff for transient 429/5xx/timeouts and writes directly to its cache destination rather than a separate partial file.
+  5. Existing-mod detection compares Modrinth project slug/ID against Fabric mod IDs, which are not guaranteed to match; this can misclassify installed dependencies.
+- Evidence status: code inspection only; these are concrete risk points, not yet proven to be the user's specific runtime failure.
 - [ ] Plans 1–6: downloader resolver, transfer, UI, transaction and validation.
 - [ ] Plan 7: Minecraft version manager.
 - No code implementation or APK build has been performed for this task.
@@ -35,7 +44,7 @@ Reliable dependency-aware mod downloader first; safe Minecraft server version ma
 - Root `SESSION_STATE.md`, `PROJECT_STATE.md` and `AGENTS.md` were not found on the baseline when checked; this task adds persistent state files.
 
 ## Next action
-Complete Plan 0: locate the actual dependency resolver/downloader classes and tests, inspect current `main` and compare the v0.8.44–v0.8.46 behavior, then write a reproducible failure matrix before changing implementation.
+Next action: add deterministic tests for filename collisions, incompatible-but-existing pinned dependency releases, rollback after a later dependency failure, and retryable transfer errors. Then reproduce against a real dependency-bearing Modrinth release or user's failure log before implementing the fix.
 
 ## Evidence standard
 Record exact commands/tool results and commit SHAs. Separate unit-test, Android-build, emulator, network-integration and real-device evidence. Do not claim a fix is complete until the relevant failure is reproduced before the fix and passes after it.
