@@ -1,0 +1,25 @@
+name: Build RELAX Vanilla+ Modpack
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Resolve compatible Fabric 26.3 mods and build .mrpack
+        run: python tools/build_relax_vanilla_plus.py
+      - name: Upload Modrinth pack
+        uses: actions/upload-artifact@v4
+        with:
+          name: RELAX-VanillaPlus-26.3
+          path: dist/RELAX-VanillaPlus-26.3.mrpack
+          if-no-files-found: error
+          retention-days: 30
