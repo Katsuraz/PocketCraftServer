@@ -11,7 +11,7 @@ Reliable dependency-aware mod downloader first; safe Minecraft server version ma
 - Working branch: `feature/reliable-mod-downloader-and-version-manager`
 - Branch created from `main` during this session.
 - Planning checkpoint commits: roadmap `fcb9f463f1c44fbafe0dcc63316303a31d490237`; session state `c17e184b995d6681e43f18441a908902883e869a`; project state `98de652acc8d668127cd006711b8a37861ac51be`.
-- No implementation code has been changed in this task yet.
+- Implementation has been committed on the working branch; see checkpoints below.
 
 ## Prior work that must be audited, not blindly repeated
 - v0.8.44 commit `fcc405950bca08877b1852f7c8a0f9d2bd298afa`: official Modrinth Maven fallback for selected missing CDN artifacts, SHA-512 verification, trusted URL checks and traversal rejection.
@@ -65,3 +65,12 @@ Next action: open a PR to trigger Android build/tests, inspect its results, then
 
 ## Evidence standard
 Record exact commands/tool results and commit SHAs. Separate unit-test, Android-build, emulator, network-integration and real-device evidence. Do not claim a fix is complete until the relevant failure is reproduced before the fix and passes after it.
+
+
+## CI failure investigation — 2026-12-12
+- PR #35: https://github.com/Katsuraz/PocketCraftServer/pull/35
+- Tested head before latest test-harness fix: `d0a7fa1ff5697df475ca777b8f0ed837aefeb544`.
+- Android build job failed while compiling the optional upstream libdatachannel-java Android JNI. Its nested `conventions/settings.gradle.kts` could not resolve `dev.panuszewski.typesafe-conventions:0.11.1`. This is an upstream native-build dependency-resolution failure, not a Kotlin compile error in PocketCraft. The workflow still requires the JNI binary, so it remains a blocking build issue; do not silently disable the requirement or claim NetherNet support without the verified Android binary.
+- Emulator UI job: 6/6 tests failed. Downloaded artifact `pocketcraft-emulator-ui-report` (artifact ID `16566912557`) and inspected screenshots/logs. Screens show PocketCraft activities rendering underneath a system dialog: “Pixel Launcher isn't responding”. The test runner then reports foreground package `android`, and UI selectors cannot reliably interact with the app. This is evidence of a hosted emulator/launcher ANR overlay, not evidence that the app activities crashed.
+- Updated `PocketCraftUiSmokeTest.kt` to detect and dismiss the Pixel Launcher ANR “Wait” dialog before foreground/UI assertions. Commit: `6f92fc76c9da7d8ce13a563053f1158d5ed56447`. This is a test-harness mitigation only; must be re-run and verified.
+- Next: inspect the new PR check runs. Separately resolve the pinned upstream WebRTC native build plugin failure without removing the required Android ARM64 JNI validation. Then run Android unit tests/build and emulator smoke tests. Downloader still requires an actual dependency-bearing mod integration test.
