@@ -36,6 +36,15 @@ Reliable dependency-aware mod downloader first; safe Minecraft server version ma
 - [ ] Plan 7: Minecraft version manager.
 - No code implementation or APK build has been performed for this task.
 
+## Implementation checkpoint — dependency staging
+- `installWithDependencies()` now downloads selected root/dependency JARs into a private cache staging directory before touching the server mods folder.
+- Each staged JAR is checked with `ModInspector` for readable Fabric metadata and a valid mod ID.
+- Rejects duplicate staged mod IDs, duplicate staged filenames, and collisions with already-installed Fabric mod IDs, even when filenames differ.
+- Commit phase runs only after dependency resolution completes; if a move fails, files committed during that operation are deleted. Temporary staging is always cleaned.
+- Removed a faulty shortcut that compared Modrinth project IDs/slugs directly with Fabric mod IDs; these are different identifier namespaces and could incorrectly mark dependencies as already installed.
+- Commit: `089ff5635c185061194b03a9ea749c8a043944b8`.
+- CI: `Verify Fabric API fallback downloads` run `48869282547` is in progress. This is an external smoke check, not the Android compile/test workflow. Android workflow only runs on `main`, tags, or pull requests.
+
 ## Implementation checkpoint — bounded download retry
 - Added `ModDownloadRetryPolicy.kt` to retry only transient socket failures and HTTP 429/5xx with bounded 500 ms / 1 s / 2 s backoff.
 - Updated `WebsiteModInstaller.download()` to write each attempt to a unique `.part-*` file, verify SHA-512 before promoting it, and discard partial data after failures.
@@ -52,7 +61,7 @@ Reliable dependency-aware mod downloader first; safe Minecraft server version ma
 - Root `SESSION_STATE.md`, `PROJECT_STATE.md` and `AGENTS.md` were not found on the baseline when checked; this task adds persistent state files.
 
 ## Next action
-Next action: run the Android unit test suite and build on CI/local checkout; then implement staged dependency-graph installation and fix false installed detection. Obtain a real failing dependency project/version or log before claiming the user's original failure is reproduced.
+Next action: open a PR to trigger Android build/tests, inspect its results, then add automated tests for staging collision/rollback and run a real dependency-bearing mod install on device. Obtain the exact user failure log/project/version before claiming the original failure is reproduced.
 
 ## Evidence standard
 Record exact commands/tool results and commit SHAs. Separate unit-test, Android-build, emulator, network-integration and real-device evidence. Do not claim a fix is complete until the relevant failure is reproduced before the fix and passes after it.
