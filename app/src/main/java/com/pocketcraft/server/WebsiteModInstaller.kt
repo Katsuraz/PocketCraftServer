@@ -7,6 +7,9 @@ import org.json.JSONObject
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.ConnectException
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -77,6 +80,35 @@ object WebsiteModInstaller {
     }
 
     private fun download(address: String, output: File, expectedHash: String? = null): Unit {
+        var lastFailure: IOException? = null
+        repeat(3) { attempt ->
+            val partial = File(output.parentFile, output.name + ".part-" + System.nanoTime())
+            try {
+                downloadOnce(address, partial, expectedHash)
+                if (output.exists() && !output.delete())
+                    throw IOException("Could not replace temporary download file")
+                if (!partial.renameTo(output)) partial.copyTo(output, overwrite = false)
+                partial.delete()
+                return
+            } catch (failure: IOException) {
+                partial.delete()
+                lastFailure = failure
+                if (!ModDownloadRetryPolicy.isRetryable(failure) || attempt == 2)
+                    throw failure
+                InstallProgress.emit("Temporary download failure; retrying (" +
+                    (attempt + 2) + "/3)…")
+                try {
+                    Thread.sleep(ModDownloadRetryPolicy.delayMillis(attempt))
+                } catch (interrupted: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw IOException("Download retry interrupted", interrupted)
+                }
+            }
+        }
+        throw lastFailure ?: IOException("Download failed")
+    }
+
+    private fun downloadOnce(address: String, output: File, expectedHash: String?) {
         val c = connect(address)
         try {
             val size = c.contentLengthLong
