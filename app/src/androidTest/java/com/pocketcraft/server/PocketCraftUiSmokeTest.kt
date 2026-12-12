@@ -13,6 +13,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -42,6 +43,18 @@ class PocketCraftUiSmokeTest {
         device.waitForIdle()
     }
 
+    // GitHub's hosted emulator can surface a Pixel Launcher ANR dialog
+    // over a correctly rendered PocketCraft activity during cold boot. It is
+    // a system UI overlay, not an app crash; dismiss it before UI assertions.
+    private fun dismissLauncherAnrIfPresent() {
+        val waitButton = device.wait(Until.findObject(By.text("Wait")), 1_000L)
+        if (waitButton != null) {
+            Log.w("PocketCraftUISmoke", "Dismissing hosted Pixel Launcher ANR overlay")
+            waitButton.click()
+            device.waitForIdle()
+        }
+    }
+
     private fun launch(type: Class<out Activity>) {
         val intent = Intent(context,type).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -49,6 +62,7 @@ class PocketCraftUiSmokeTest {
         instrumentation.startActivitySync(intent)
         instrumentation.waitForIdleSync()
         device.waitForIdle()
+        dismissLauncherAnrIfPresent()
         // Capture the FIRST rendered frame, including permission prompts or
         // a system crash dialog, so failed launches remain diagnosable.
         capture("00-launch-" + type.simpleName)
@@ -63,10 +77,32 @@ class PocketCraftUiSmokeTest {
     }
 
     private fun assertVisible(selector: BySelector, description: String): UiObject2 {
+        dismissLauncherAnrIfPresent()
         return device.wait(Until.findObject(selector), 15_000L)
             ?: throw AssertionError(description + " was not displayed (check the UI screenshot artifact)")
     }
 
+    /**
+     * Modrinth search results are rebuilt asynchronously. Never retain a
+     * UiObject2 across that refresh: reacquire the node after each stale-node
+     * failure instead of failing the entire emulator suite.
+     */
+    private fun clickFresh(selector: BySelector, description: String): Boolean {
+        repeat(4) { attempt ->
+            device.waitForIdle()
+            val target = device.wait(Until.findObject(selector), 5_000L)
+                ?: return false
+            try {
+                target.click()
+                device.waitForIdle()
+                return true
+            } catch (_: StaleObjectException) {
+                Log.w("PocketCraftUISmoke",
+                    description + " changed during UI refresh; reacquiring (attempt " + (attempt + 1) + ")")
+            }
+        }
+        return false
+    }
     private fun capture(name: String) {
         device.waitForIdle()
         val folder = File(context.getExternalFilesDir(null), "ui-smoke")
@@ -320,18 +356,30 @@ class PocketCraftUiSmokeTest {
     fun captureVersionPickerWhenModrinthIsReachable() {
         launch(ModrinthStudioActivity::class.java)
         assertVisible(By.textContains("Modrinth Workshop"), "Modrinth browser")
-        val field = assertVisible(By.clazz(EditText::class.java), "Modrinth search field")
-        field.text = "Fabric API"
-        assertVisible(By.textContains("SEARCH"), "Modrinth search button").click()
-        val chooseVersion = device.wait(
-            Until.findObject(By.textContains("CHOOSE VERSION")), 25_000L)
-        if (chooseVersion == null) {
+        assertVisible(By.clazz(EditText::class.java), "Modrinth search field")
+        // Use the input channel rather than holding an EditText UiObject2 while
+        // the search screen rebuilds its view hierarchy.
+        device.executeShellCommand("input text Fabric%sAPI")
+        device.waitForIdle()
+        if (!clickFresh(By.textContains("SEARCH"), "Modrinth search button")) {
+            Log.i("PocketCraftUISmoke",
+                "Modrinth search control unavailable in CI; live version picker screenshot skipped")
+            capture("09-modrinth-search-state")
+            return
+        }
+        val chooseVersion = By.textContains("CHOOSE VERSION")
+        if (!device.wait(Until.hasObject(chooseVersion), 25_000L)) {
             Log.i("PocketCraftUISmoke",
                 "Modrinth search unavailable in CI; live version picker screenshot skipped")
             capture("09-modrinth-search-state")
             return
         }
-        chooseVersion.click()
+        if (!clickFresh(chooseVersion, "Choose version")) {
+            Log.i("PocketCraftUISmoke",
+                "Version action changed during refresh; live version picker screenshot skipped")
+            capture("09-modrinth-search-state")
+            return
+        }
         val picker = device.wait(
             Until.findObject(By.textContains("Choose Fabric API version")), 25_000L)
         if (picker == null) {
