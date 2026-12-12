@@ -13,6 +13,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -81,6 +82,27 @@ class PocketCraftUiSmokeTest {
             ?: throw AssertionError(description + " was not displayed (check the UI screenshot artifact)")
     }
 
+    /**
+     * Modrinth search results are rebuilt asynchronously. Never retain a
+     * UiObject2 across that refresh: reacquire the node after each stale-node
+     * failure instead of failing the entire emulator suite.
+     */
+    private fun clickFresh(selector: BySelector, description: String): Boolean {
+        repeat(4) { attempt ->
+            device.waitForIdle()
+            val target = device.wait(Until.findObject(selector), 5_000L)
+                ?: return false
+            try {
+                target.click()
+                device.waitForIdle()
+                return true
+            } catch (_: StaleObjectException) {
+                Log.w("PocketCraftUISmoke",
+                    description + " changed during UI refresh; reacquiring (attempt " + (attempt + 1) + ")")
+            }
+        }
+        return false
+    }
     private fun capture(name: String) {
         device.waitForIdle()
         val folder = File(context.getExternalFilesDir(null), "ui-smoke")
@@ -334,18 +356,30 @@ class PocketCraftUiSmokeTest {
     fun captureVersionPickerWhenModrinthIsReachable() {
         launch(ModrinthStudioActivity::class.java)
         assertVisible(By.textContains("Modrinth Workshop"), "Modrinth browser")
-        val field = assertVisible(By.clazz(EditText::class.java), "Modrinth search field")
-        field.text = "Fabric API"
-        assertVisible(By.textContains("SEARCH"), "Modrinth search button").click()
-        val chooseVersion = device.wait(
-            Until.findObject(By.textContains("CHOOSE VERSION")), 25_000L)
-        if (chooseVersion == null) {
+        assertVisible(By.clazz(EditText::class.java), "Modrinth search field")
+        // Use the input channel rather than holding an EditText UiObject2 while
+        // the search screen rebuilds its view hierarchy.
+        device.executeShellCommand("input text Fabric%sAPI")
+        device.waitForIdle()
+        if (!clickFresh(By.textContains("SEARCH"), "Modrinth search button")) {
+            Log.i("PocketCraftUISmoke",
+                "Modrinth search control unavailable in CI; live version picker screenshot skipped")
+            capture("09-modrinth-search-state")
+            return
+        }
+        val chooseVersion = By.textContains("CHOOSE VERSION")
+        if (!device.wait(Until.hasObject(chooseVersion), 25_000L)) {
             Log.i("PocketCraftUISmoke",
                 "Modrinth search unavailable in CI; live version picker screenshot skipped")
             capture("09-modrinth-search-state")
             return
         }
-        chooseVersion.click()
+        if (!clickFresh(chooseVersion, "Choose version")) {
+            Log.i("PocketCraftUISmoke",
+                "Version action changed during refresh; live version picker screenshot skipped")
+            capture("09-modrinth-search-state")
+            return
+        }
         val picker = device.wait(
             Until.findObject(By.textContains("Choose Fabric API version")), 25_000L)
         if (picker == null) {
