@@ -385,6 +385,19 @@ object WebsiteModInstaller {
         val existingModIds = installedModIds(context)
         val stagedMods = mutableListOf<StagedMod>()
         val stagedModIds = mutableSetOf<String>()
+        // A candidate release is itself a transaction: if its dependency graph
+        // or parent artifact fails, discard everything staged only for that candidate.
+        fun rollbackCandidate(stagedCount: Int, installedCount: Int,
+                              completedBefore: Set<String>, stagedIdsBefore: Set<String>) {
+            while (stagedMods.size > stagedCount) {
+                stagedMods.removeAt(stagedMods.lastIndex).file.delete()
+            }
+            while (installed.size > installedCount) installed.removeAt(installed.lastIndex)
+            completed.clear()
+            completed.addAll(completedBefore)
+            stagedModIds.clear()
+            stagedModIds.addAll(stagedIdsBefore)
+        }
         val staging = File(context.cacheDir, "mod-install-" + System.nanoTime())
         if (!staging.mkdirs()) throw IOException("Could not create temporary mod staging folder")
         fun contains(value: JSONArray, text: String): Boolean =
@@ -451,6 +464,10 @@ object WebsiteModInstaller {
                         }.thenByDescending { it.optBoolean("primary") })
                     if (jars.isEmpty()) continue
                     compatibleCount++
+                    val candidateStagedCount = stagedMods.size
+                    val candidateInstalledCount = installed.size
+                    val candidateCompleted = completed.toSet()
+                    val candidateStagedIds = stagedModIds.toSet()
                     try {
                         val deps = version.optJSONArray("dependencies") ?: JSONArray()
                         for (j in 0 until deps.length()) {
@@ -643,6 +660,10 @@ object WebsiteModInstaller {
                             throw e
                         }
                     }
+                    // The candidate did not complete. Remove dependencies that were
+                    // downloaded only for this release before trying another one.
+                    rollbackCandidate(candidateStagedCount, candidateInstalledCount,
+                        candidateCompleted, candidateStagedIds)
                     // Explicit version pins cannot silently fall back to other releases.
                     if (preferredVersionId != null) break
                 }
