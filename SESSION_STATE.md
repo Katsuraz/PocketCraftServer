@@ -74,3 +74,11 @@ Record exact commands/tool results and commit SHAs. Separate unit-test, Android-
 - Emulator UI job: 6/6 tests failed. Downloaded artifact `pocketcraft-emulator-ui-report` (artifact ID `16566912557`) and inspected screenshots/logs. Screens show PocketCraft activities rendering underneath a system dialog: “Pixel Launcher isn't responding”. The test runner then reports foreground package `android`, and UI selectors cannot reliably interact with the app. This is evidence of a hosted emulator/launcher ANR overlay, not evidence that the app activities crashed.
 - Updated `PocketCraftUiSmokeTest.kt` to detect and dismiss the Pixel Launcher ANR “Wait” dialog before foreground/UI assertions. Commit: `6f92fc76c9da7d8ce13a563053f1158d5ed56447`. This is a test-harness mitigation only; must be re-run and verified.
 - Next: inspect the new PR check runs. Separately resolve the pinned upstream WebRTC native build plugin failure without removing the required Android ARM64 JNI validation. Then run Android unit tests/build and emulator smoke tests. Downloader still requires an actual dependency-bearing mod integration test.
+
+
+## Candidate-release rollback checkpoint — 2026-12-12
+- Identified a concrete resolver bug during review: when a candidate parent release staged one or more dependencies but the parent JAR later failed (or a required dependency failed), those dependency JARs and their completed/staged-ID bookkeeping could leak into the next candidate attempt.
+- Added candidate-scoped snapshots and rollback in `WebsiteModInstaller.installWithDependencies()`. A failed candidate now deletes only files staged during that candidate and restores the staged-ID, completed-project and install-summary sets before trying another candidate.
+- Commit: `1ec981a9fa8bfe30131f13a33461c2f0acf70cb1`.
+- Validation: not yet run against this exact commit. The preceding commit `621e9258064261a194ce04f76bb0e31b1713a532` passed Android build and emulator UI smoke tests (run `48917981178`), but that run does not validate this later source change.
+- Remaining: add deterministic tests for candidate rollback and resolver graph cases; run CI on the exact current head; reproduce with a real dependency-bearing Modrinth mod on device. Do not mark downloader complete yet.
