@@ -33,3 +33,45 @@ Create separate but cross-linked specifications for:
 - Signed app updates, migration, recovery, security, and consolidated validation.
 
 Do not claim Spec Kit is fully initialized until its official CLI-generated project files and templates have been committed.
+
+
+## Current official Spec Kit guidance (reviewed 2026-12-21)
+
+Official documentation:
+- Repository: https://github.com/github/spec-kit
+- Installation: https://github.github.io/spec-kit/installation.html
+- Spec-driven development quickstart: https://github.github.io/spec-kit/
+
+Spec Kit now supports multiple process types and reusable integrations, extensions, presets and workflows. PocketCraft will use its Spec-Driven Development (SDD) process for feature work, while bug-fixing or idea-assessment processes can be considered later if needed.
+
+### Initialize in this existing repository
+
+The repository already contains PocketCraft code and a manually-authored .specify/memory/constitution.md. It is **not yet a complete official Spec Kit installation**. Before initializing:
+1. Commit and back up the current repository state.
+2. Choose the actual coding-agent integration used by the project; do not assume Copilot.
+3. Install the official Specify CLI from PyPI or a pinned official Spec Kit release. For reproducibility, prefer a pinned release tag when selecting the source-install route.
+4. Review the official existing-project guide and merge behavior.
+5. Initialize the existing repository with the documented --here --force --non-interactive --integration <integration> flow, only after confirming it will preserve existing files.
+6. Run specify version; periodically run specify self check.
+7. Reconcile the manually drafted constitution with the generated official structure and commit generated templates, scripts and integration files.
+
+Official docs currently list Python 3.11+, uv or pipx (or pip), a supported coding agent, and PowerShell 7+ for Windows PowerShell scripts. Python scripts can be selected if PowerShell 7 is unavailable.
+
+### SDD command sequence
+
+For each major feature or cross-cutting capability:
+1. /speckit-constitution — update principles only when project-wide rules change.
+2. /speckit-specify — create the user-facing specification and measurable requirements.
+3. /speckit-clarify — resolve ambiguities before architecture is locked.
+4. /speckit-plan — define implementation architecture and constraints.
+5. /speckit-tasks — create dependency-ordered implementation tasks.
+6. /speckit-analyze — inspect consistency and missing requirements across artifacts.
+7. /speckit-checklist — create requirement-specific quality gates.
+8. /speckit-implement — implementation after the planning gate is lifted.
+9. /speckit-converge — compare implementation with artifacts and record remaining work; repeat until converged.
+
+Commands are invoked in the selected agent's chat using that integration's syntax, not blindly pasted into a terminal. Review each generated artifact before proceeding.
+
+### PocketCraft planning gate
+
+The user has explicitly requested that app builds and repeated device testing be deferred until planned features are integrated. Spec Kit can still be initialized and used to create/review specs, plans, task maps and consistency analyses during this phase. Do not invoke implementation or create APK releases until the full agreed scope is specified and the user lifts the planning gate.
