@@ -260,3 +260,10 @@ PocketCraft now bundles six original PCM audio clips and uses Android SoundPool 
 This resolves a likely Android volume-routing problem from v0.8.7. CI can verify the APK contains assets and compiles but cannot prove real-speaker playback on your phone.
 
 The update is version **0.8.8 / code 30** and will appear in-app when its official GitHub Release has been published.
+
+
+## Expansion planning
+
+The next PocketCraft scope is documented in [the expansion roadmap](docs/EXPANSION_ROADMAP.md). It covers safe multiplayer world regeneration, a comprehensive Anvil-MC capability comparison and improved PocketCraft equivalents, a more automatic Playit-first Play Together flow, and GitHub Spec Kit.
+
+The project is currently in **planning/specification mode** for this expansion. No incremental APK build or repeated device-testing cycle should begin until the complete feature scope, architecture, dependencies, and acceptance criteria are integrated. The PocketCraft Spec Kit constitution is at [`.specify/memory/constitution.md`](.specify/memory/constitution.md), with workflow notes in [`docs/SPEC_KIT_WORKFLOW.md`](docs/SPEC_KIT_WORKFLOW.md).
