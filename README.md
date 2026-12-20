@@ -275,3 +275,6 @@ The project is currently in **planning/specification mode** for this expansion. 
 The detailed Anvil-MC research checklist is maintained in [ANVIL_PARITY_MATRIX.md](docs/ANVIL_PARITY_MATRIX.md), including upstream evidence, PocketCraft baseline status, and planned improvements.
 
 The full backup/restore requirements are specified in [BACKUP_RESTORE_SPEC.md](docs/BACKUP_RESTORE_SPEC.md), covering local and optional Google Drive backups, automation, retention, integrity checks, reversible restores, and separate add-on-only backups that exclude world data.
+
+
+The work is split into dependency-ordered planning batches in [BATCH_PLAN.md](docs/BATCH_PLAN.md). Each **next** advances exactly one batch. Planning includes a source-backed audit and shared safety architecture before feature specifications, then one integrated review. No APK builds or repeated device tests begin until all planning batches are complete and approved.
