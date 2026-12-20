@@ -97,11 +97,17 @@ Build a traceable feature matrix from the current Anvil-MC changelog, product pa
 - RCON/remote dashboard only with secure authentication, explicit opt-in, and least privilege; never enable insecure RCON by default.
 
 ### B4. Backup, restore and maintenance
-- Scheduled and manual backups, retention policies, storage estimates, resumable transfers, Wi-Fi-only controls.
-- Backup before restore/update/regeneration; verify archive and manifest integrity.
-- Restore is reversible by preserving the current state as a separate snapshot.
-- Include all dimensions, player data, configs, mods/plugins/datapacks, and metadata according to a visible backup profile.
-- Import/export worlds and server bundles with safe ZIP extraction and path traversal protection.
+- Deliver the complete feature set in [BACKUP_RESTORE_SPEC.md](BACKUP_RESTORE_SPEC.md); this is a dedicated specification and acceptance-test source.
+- Destinations: local/offline app storage and optional user-owned Google Drive using least-privilege OAuth; keep provider adapters replaceable and do not proxy user backups through PocketCraft servers.
+- Triggers: manual Back up now, clean server stop, sleep transition, scheduled interval/daily backups while online, and mandatory pre-operation snapshots before restore, regeneration, version migration, and bulk add-on updates.
+- Live snapshots must use a verified server-aware save/freeze sequence (for supported Java servers: save-off, save-all flush, copy, save-on even after failure). Unknown/unsupported servers fall back to a clean stop; never label an unsafe live copy consistent.
+- Profiles: world-only, server configuration + world, and portable server bundle with versioned manifest. Include all detected dimensions, player data, configs and datapacks; record add-on versions/hashes and reacquisition sources. Explicitly exclude credentials, Playit tokens, OAuth tokens, private keys and signing keystores.
+- Integrity: streamed archive creation, versioned manifest, SHA-256 file checksums, partial-file staging, archive verification, safe cancellation and memory-bounded operation on low-RAM phones.
+- Cloud transfers: resumable upload/download, retry/backoff, Wi-Fi-only and optional charging-only controls, quota reporting and offline local backups.
+- Retention: configurable count/age/space policy, pinned backups, preview before deletion, and never delete the only verified backup.
+- Restore to same/other/new server; stop and verify process exit, create a verified pre-restore snapshot, stage and validate extracted files, atomically swap, preserve old world separately and provide undo.
+- Direct phone-to-phone migration: authenticated pairing, encrypted/resumable transfer, free-space preflight and end-to-end checksums.
+- Import/export worlds and server bundles with ZIP path traversal, symlink, duplicate-path and decompression-bomb protections.
 
 ### B5. Automation
 - Scheduled saves, restarts, announcements and console commands.
