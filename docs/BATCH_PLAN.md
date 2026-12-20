@@ -124,18 +124,34 @@ Keep updates efficient:
 
 **Exit gate:** automation is opt-in, observable, bounded, and cannot bypass safety confirmations.
 
-### Batch 10 — UX, accessibility, localization and feature parity closure
-**Purpose:** close the user-facing gaps without delaying core architecture.
+### Batch 10 — Navigation, interaction design and visual system
+**Purpose:** design the app's complete experience as one coherent product, rather than styling screens independently after implementation.
+
+- Audit the current screens, navigation paths, components, themes and interaction patterns; preserve familiar working flows unless there is a clear usability reason to change them.
+- Define the information architecture: primary destinations, per-server workspace, global actions, settings, file access and contextual sub-pages.
+- Design key user journeys end-to-end: create/select server, start/stop, Play Together, install/manage add-ons, inspect players/console, backup/restore, recover from failure and maintain worlds.
+- Establish a consistent visual design system: color tokens, typography, spacing, shape, elevation, iconography, status colors, motion and reusable components. Retain PocketCraft's existing Woodland and Midnight identity as supported themes, refining consistency rather than replacing them without reason.
+- Specify screen layouts and states for phone-first use, including loading, empty, offline, error, permission denied, progress, success, warning and destructive confirmation.
+- Define navigation behavior: back handling, deep links, search/filter, persistent server context, bottom/top navigation choice, overflow actions and prevention of confusing navigation dead ends.
+- Define interaction feel: responsive feedback, touch targets, gestures only where discoverable, animations that remain lightweight, haptics/sounds with controls, and reduced-motion behavior.
+- Create low-fidelity wireframes or screen-by-screen layout specs for the highest-traffic flows before detailed visual polish. Reuse one shared component library and avoid one-off screen patterns.
+- Include accessibility and localization requirements from the start: scalable text, contrast, screen-reader labels, keyboard/focus behavior, and Filipino-ready strings without hard-coded UI text.
+- Keep dashboards information-dense but readable on low-resolution phones; avoid expensive visual effects that hurt performance on modest devices.
+
+**Exit gate:** navigation map, key-flow wireframes, reusable design tokens/components, screen/state inventory and interaction rules are reviewed before implementation.
+
+### Batch 11 — UX quality, accessibility, localization and feature parity closure
+**Purpose:** validate the experience across the complete feature set and close parity decisions.
 
 - Onboarding, setup checklist, contextual help, plain-language status and troubleshooting.
 - Filipino localization support, accessibility, tablet layouts and concise recovery guidance.
-- Themes, server cards, invite/QR/MOTD/icon polish and optional dashboard presentation.
+- Themes, server cards, invite/QR/MOTD/icon polish and optional dashboard presentation, consistent with Batch 10's design system.
 - Complete Anvil-MC parity matrix review; mark each item supported, intentionally unsupported, blocked, or deferred with evidence.
 - Reconcile roadmap, README, project state, Spec Kit constitution and all feature specs.
 
 **Exit gate:** no unclassified parity items or contradictory requirements remain; every accepted feature has an owner spec and acceptance criteria.
 
-### Batch 11 — Integrated architecture review and implementation-ready spec
+### Batch 12 — Integrated architecture review and implementation-ready spec
 **Purpose:** one final planning gate before any implementation begins.
 
 - Run Spec Kit clarify/analyze/checklist workflow across all specs, architecture, tasks and acceptance criteria.
@@ -148,7 +164,7 @@ Keep updates efficient:
 
 ## After all planning batches
 
-Only after Batch 11 passes and the user approves:
+Only after Batch 12 passes and the user approves:
 
 1. Implement in dependency order, keeping changes grouped into coherent commits/PRs. Do not publish test APKs or interrupt the user for routine incremental device checks.
 2. Run unit, static, integration and CI checks continuously where they do not require the user's phone.
