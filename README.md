@@ -264,6 +264,9 @@ The update is version **0.8.8 / code 30** and will appear in-app when its offici
 
 ## Expansion planning
 
+Research was expanded on 2026-12-21 against Anvil-MC's public changelog and Playit/Spec Kit documentation. The roadmap now includes server-to-server transfer, crash recovery, join requests, widgets/shortcuts, storage analytics and cleanup, performance history/benchmarking, richer player management, compatibility-aware updates, remote dashboard/trusted devices, advanced backup/restore, and Playit agent/API boundaries. See the expanded roadmap and current Spec Kit workflow for details.
+
+
 The next PocketCraft scope is documented in [the expansion roadmap](docs/EXPANSION_ROADMAP.md). It covers safe multiplayer world regeneration, a comprehensive Anvil-MC capability comparison and improved PocketCraft equivalents, a more automatic Playit-first Play Together flow, and GitHub Spec Kit.
 
 The project is currently in **planning/specification mode** for this expansion. No incremental APK build or repeated device-testing cycle should begin until the complete feature scope, architecture, dependencies, and acceptance criteria are integrated. The PocketCraft Spec Kit constitution is at [`.specify/memory/constitution.md`](.specify/memory/constitution.md), with workflow notes in [`docs/SPEC_KIT_WORKFLOW.md`](docs/SPEC_KIT_WORKFLOW.md).
