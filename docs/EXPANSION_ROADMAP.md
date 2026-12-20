@@ -106,7 +106,7 @@ Build a traceable feature matrix from the current Anvil-MC changelog, product pa
 - Cloud transfers: resumable upload/download, retry/backoff, Wi-Fi-only and optional charging-only controls, quota reporting and offline local backups.
 - Retention: configurable count/age/space policy, pinned backups, preview before deletion, and never delete the only verified backup.
 - Restore to same/other/new server; stop and verify process exit, create a verified pre-restore snapshot, stage and validate extracted files, atomically swap, preserve old world separately and provide undo.
-- Direct phone-to-phone migration: authenticated pairing, encrypted/resumable transfer, free-space preflight and end-to-end checksums.
+- Add-on-only backup: Mods only, Datapacks only, or both, with optional related configs; explicitly exclude all world/player/dimension data and support safe restore into a selected server/world.
 - Import/export worlds and server bundles with ZIP path traversal, symlink, duplicate-path and decompression-bomb protections.
 
 ### B5. Automation
