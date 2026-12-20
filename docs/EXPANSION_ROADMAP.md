@@ -361,3 +361,18 @@ The Anvil comparison must now include all categories below, not just server star
 15. Localization, feedback, announcements, help and troubleshooting.
 
 For each entry, record the exact upstream release/date/source, current PocketCraft implementation evidence, gap, technical constraints, proposed improvement, acceptance test and review date.
+
+
+## Additional recommended capabilities
+
+The following additions are accepted into scope and are sequenced in [BATCH_PLAN.md](BATCH_PLAN.md) to avoid duplicate engineering:
+- **Backup health checker:** verify manifests/checksums, detect incomplete/corrupt archives, show restore readiness, and warn about low storage.
+- **Mod/datapack profiles:** named configurations, compare/switch/duplicate/rollback, with shared dependency and compatibility resolution.
+- **Server recovery center:** log-based crash/startup diagnosis, recent-change correlation, safe repair suggestions, and optional bounded auto-restart.
+- **World protection:** external-change detection, destructive-operation guards, pre-operation snapshots, dry-runs and rollback.
+- **Storage manager:** categorized usage and preview-first cleanup; never auto-delete worlds or the only verified backup.
+- **Server presets:** capability-aware setup/configuration presets for supported server platforms.
+- **Mod compatibility center:** loader/version/dependency/client-vs-server/conflict checks shared by install, update, restore and profile switching.
+- **Activity history:** auditable timeline for lifecycle, add-on, configuration, backup, restore and cleanup operations.
+
+All additions use the shared operation/safety architecture. This is intended to reduce duplicated code and repeated testing, not expand the app without limits.
