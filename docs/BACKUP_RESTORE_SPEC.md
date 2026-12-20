@@ -10,7 +10,7 @@ Reference implementation: Anvil-MC public backup overview and changelog
 
 ## 1. Product goal
 
-Give every PocketCraft server a dependable backup system that protects worlds and server configuration against corruption, accidental edits, failed updates, device migration, and destructive maintenance. Backups must be usable without a cloud account; cloud storage is an optional destination, not a requirement.
+Give every PocketCraft server a dependable backup system that protects worlds and server configuration against corruption, accidental edits, failed updates, and destructive maintenance. Backups must be usable without a cloud account; cloud storage is an optional destination, not a requirement.
 
 ## 2. Backup destinations
 
@@ -53,7 +53,8 @@ Give every PocketCraft server a dependable backup system that protects worlds an
 Provide clear profiles, with a visible inclusion manifest:
 - World backup: active world, all detected dimensions (Overworld, Nether, End, and supported modded dimensions), level metadata, player data, advancements, stats, region/entity/POI data, datapacks and world-level configuration.
 - Server backup: world backup plus server.properties, allow/deny/whitelist/operator lists, supported configuration files, startup configuration, and server metadata.
-- Full portable bundle: server backup plus a manifest of Minecraft/server software version, Java requirement, loader, installed add-ons and exact versions, checksums, and restore instructions. Include add-on binaries only when licensing and source terms permit; otherwise record exact source/version/hash for reacquisition.
+- Full server backup: server backup plus a manifest of Minecraft/server software version, Java requirement, loader, installed add-ons and exact versions, checksums, and restore instructions. Include add-on binaries only when licensing and source terms permit; otherwise record exact source/version/hash for reacquisition.
+- **Mods & datapacks only (no world):** back up the server's mods directory, datapacks, and optionally related mod configuration files, without including any world folder, dimension data, player data, level metadata, or world progress. Let users choose Mods only, Datapacks only, or both. Include exact versions, loader/Minecraft compatibility, dependency metadata, source URLs and SHA-256 hashes in the manifest. For datapacks stored inside a world's datapacks folder, extract and package the datapack files without packaging the containing world. During restore, let users select a target server and, for world-scoped datapacks, a target world; never overwrite unrelated files silently. Warn about missing/incompatible dependencies and offer a preview before applying.
 - Never include credentials, Playit claim tokens, OAuth tokens, private keys, signing keystores, or unrelated app-private data. Redact secrets from configuration exports and explicitly list excluded files.
 - Detect unknown dimensions, symlinks, inaccessible paths, and unsupported file types; report omissions rather than silently skipping them.
 
@@ -89,12 +90,14 @@ Provide clear profiles, with a visible inclusion manifest:
 - For cross-version or cross-loader restores, show warnings and do not silently migrate formats.
 - After restore, verify expected files/dimensions and provide a concise result report.
 
-## 9. Device migration and direct transfer
+## 9. Add-on-only backup and restore
 
-- Allow exporting a portable server bundle to user-selected storage.
-- Add paired phone-to-phone transfer as a separate transfer workflow: authenticated pairing, encrypted channel, resumable chunks, per-chunk and final checksums, free-space preflight, and explicit sender/receiver confirmation.
-- Cloud restore and direct transfer must preserve the same manifest and integrity guarantees.
-- Do not require PocketCraft account registration or a PocketCraft-operated cloud service.
+- Add a dedicated backup type that excludes the world entirely: no region files, dimensions, player data, level.dat, advancements, stats, or world progress.
+- Support separate selection for mods, datapacks, and optional related configuration files.
+- Detect global/server datapack locations and world-scoped datapack locations. For world-scoped datapacks, package only the selected datapack directory contents and retain metadata describing the original world association.
+- Restore mods into a selected server's mods directory and datapacks into either the server datapacks directory (where supported) or a user-selected world's datapacks directory.
+- Preview files, conflicts, dependencies, loader/version compatibility, and destination before applying. Preserve existing files and provide a reversible restore snapshot.
+- Do not silently include world data just because a datapack resides inside a world folder.
 
 ## 10. UI and information architecture
 
@@ -119,16 +122,18 @@ Provide clear profiles, with a visible inclusion manifest:
 10. Low-storage, cloud quota, revoked permission, offline network, Wi-Fi-only, and cancellation cases produce actionable states.
 11. Backup/export excludes credentials and signing material; automated tests assert secret redaction.
 12. Large-world backup/restore is streamed and stays within a documented memory budget on low-RAM Android devices.
+13. A Mods & Datapacks Only backup contains the selected add-ons and optional configs but no world/player/dimension files; tests inspect archive contents to prove this.
+14. Add-on-only restore targets the correct server/world, previews conflicts and dependencies, and preserves existing files for undo.
 
 ## 12. Open architecture decisions for the planning phase
 
 - Choose archive container and compression strategy based on streaming, random access, recovery, and CPU/battery trade-offs.
 - Determine which server implementations support reliable live save/freeze semantics; default unknown implementations to clean-stop backup.
 - Confirm Google Drive API scope, quota behavior, resumable upload protocol, and Android OAuth library versions before implementation.
-- Define migration behavior for existing PocketCraft ZIP exports and backups.
+- Define compatibility behavior for existing PocketCraft ZIP exports and backups.
 - Define safe scheduling under Android WorkManager/foreground-service and OEM battery restrictions.
 - Decide whether world-only is default or full-server bundle is default; UI must always show exact contents.
 
 ## 13. Source-derived feature parity
 
-Anvil-MC publicly documents manual backups, Google Drive backups, backups on stop/sleep, scheduled backups while the server is running, restore to the same/another/new server, a pre-restore safety backup, configurable latest-backup retention, Wi-Fi-only uploads, resumable uploads, rename/restore/delete, and direct phone-to-phone transfer. PocketCraft's target includes these capabilities with stronger manifest integrity, explicit exclusions, offline-first local copies, and safe staging/undo. These are product requirements, not claims about current PocketCraft implementation.
+Anvil-MC publicly documents manual backups, Google Drive backups, backups on stop/sleep, scheduled backups while the server is running, restore to the same/another/new server, a pre-restore safety backup, configurable latest-backup retention, Wi-Fi-only uploads, resumable uploads, and rename/restore/delete. PocketCraft will not include phone-to-phone migration in this scope. It will add an explicit Mods & Datapacks Only profile that excludes all world data. These are product requirements, not claims about current PocketCraft implementation.
