@@ -27,7 +27,7 @@ This is a product-capability comparison, not an instruction to copy Anvil-MC's c
 | Player management | v1.7.7 | Not fully documented | Online/history/whitelist/admin/ban views, stats, XUID/UUID mapping, join requests and moderation audit |
 | World map | v1.7.7 | Not documented | Dimension-aware map, chunk selection/protection and selective regeneration |
 | Performance mode and benchmark | v1.7.4, v1.9.5, v1.9.7 | Not documented | Android-aware profiles, benchmark, TPS/MSPT/CPU/RAM/temp history and recommendations |
-| World backups and restore | v1.6.2, v1.4.2, v2.0.2, v2.0.3 | Existing ZIP import/export | Full-dimension manifests, scheduled/cloud/local backup, restore-to-new-server, undo and verification |
+| World backups and restore | v1.6.2, v1.4.2, v2.0.2, v2.0.3 | Existing ZIP import/export (verify) | Manual, stop/sleep and scheduled backups; local + optional user-owned Drive; resumable Wi-Fi-only uploads; retention/pinning; restore to same/other/new server with verified pre-restore snapshot and undo; all dimensions; versioned SHA-256 manifest; safe staging; direct phone transfer. Detailed spec: BACKUP_RESTORE_SPEC.md |
 | Phone-to-phone transfer | v2.2.8 | Not documented | Paired direct transfer, resumable, encrypted/authenticated session, checksums and storage preflight |
 | File manager and undo | v2.0.3 | Partial: Android Files provider and ZIP export | Multi-select, move/copy between servers, search/sort, undo trash, archive preview and remote file manager |
 | Storage analytics and cleanup | v2.2.7 | Not documented | Per-server/global storage breakdown, safe cleanup suggestions and protected paths |
