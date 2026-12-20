@@ -376,3 +376,19 @@ The following additions are accepted into scope and are sequenced in [BATCH_PLAN
 - **Activity history:** auditable timeline for lifecycle, add-on, configuration, backup, restore and cleanup operations.
 
 All additions use the shared operation/safety architecture. This is intended to reduce duplicated code and repeated testing, not expand the app without limits.
+
+
+## Workstream E — Interface, navigation and interaction experience
+
+Treat interface design as a first-class part of the product specification, not a final coat of paint. The detailed work is scheduled as Batch 10 and Batch 11 in [BATCH_PLAN.md](BATCH_PLAN.md), after the feature and shared architecture decisions are known.
+
+- Audit existing PocketCraft screens and preserve proven workflows; avoid redesign churn for its own sake.
+- Define the information architecture and navigation model around server context and the user's common tasks.
+- Map complete user journeys for server setup/lifecycle, Play Together, add-ons, players/console, backup/restore, recovery and world maintenance.
+- Create a reusable design system covering Woodland and Midnight themes, typography, spacing, colors, icons, surfaces, status indicators, components and lightweight motion.
+- Specify every important screen state: initial/loading, empty, ready, running, offline, permission denied, progress, warning, failure, recovery and confirmation.
+- Design phone-first wireframes for core flows and a consistent component library before implementation; include tablet adaptations where useful.
+- Make navigation predictable: clear primary destinations, contextual actions, back behavior, persistent server identity, search/filter and no dead ends.
+- Prioritize responsive touch feedback, readable information hierarchy, accessible controls, scalable text, contrast, screen-reader labels and Filipino-ready localization.
+- Keep rendering lightweight for lower-end Android devices; avoid heavy blur, constant animation and unnecessary decorative effects.
+- Include usability acceptance criteria, not just screenshot appearance: common tasks should take few steps, destructive actions must be clear, and users should always understand server state and action progress.
